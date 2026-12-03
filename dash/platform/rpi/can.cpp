@@ -15,8 +15,18 @@
 
 namespace dash {
 
+// MCP2515 CS is wired to SPI0 CE0 (GPIO 8), which spidev drives per transfer.
+// Each MCP2515 command is a single transfer, so the driver's select() can be a no-op.
+struct HardwareChipSelect : public IGpio {
+    bool gpio_write(GpioLevel) override { return true; }
+    bool gpio_read(GpioLevel& out) override {
+        out = GpioLevel::G_UNDEF;
+        return false;
+    }
+};
+
 static SPI s_canSpi;
-static GPIO s_canGPIO{0, true};
+static HardwareChipSelect s_canCS;
 static Clock s_canClock;
 static std::uint32_t s_lastCANUpdate;
 
@@ -24,12 +34,7 @@ void CANManager::initialize() {
     std::thread workerThread([this]() {
         okay::Engine.logger.debug("CANManager::initialize()");
         GPIOManager::instance().tick();
-        dbc::driveBus.set_driver(std::make_unique<MCP2515>(s_canSpi, s_canGPIO, s_canClock));
-
-        // check for errors
-        if (s_canGPIO.checkError()) {
-            okay::Engine.logger.error("Failed to initialize GPIO");
-        }
+        dbc::driveBus.set_driver(std::make_unique<MCP2515>(s_canSpi, s_canCS, s_canClock));
 
         BaudRate baud500k = BaudRate::kBaud500K;
         if (!dbc::driveBus.init(baud500k)) {

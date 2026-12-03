@@ -25,5 +25,5 @@ dtparam=spi=on
 # USB 2.0 port acts as a device so the board shows up as USB ethernet
 dtoverlay=dwc2,dr_mode=peripheral
 
-# DSI1 output (overlay default); panel I2C is on GPIO 44/45 (i2c-10)
-dtoverlay=vc4-kms-dsi-7inch
+# Display on DSI1 with its I2C on GPIO 0/1 (i2c-0); see board/nfr26/overlays/
+dtoverlay=nfr27-dsi-7inch
